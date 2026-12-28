@@ -14,11 +14,15 @@ use Kcs\ClassFinder\Util\ErrorHandler;
 use ReflectionClass;
 use Throwable;
 
+use function array_any;
 use function array_map;
 use function array_unique;
 use function explode;
+use function min;
 use function str_contains;
 use function str_starts_with;
+use function strlen;
+use function strncasecmp;
 
 /**
  * Iterates over classes defined in a composer-generated ClassLoader
@@ -62,18 +66,21 @@ final class FilteredComposerIterator extends ClassIterator
         $this->dirs = $dirs !== null ? array_map(PathNormalizer::class . '::resolvePath', $dirs) : $dirs;
 
         if ($namespaces !== null) {
-            $namespaces = array_map(static function ($ns) {
-                return explode('\\', $ns, 2)[0];
-            }, $namespaces);
+            $namespaces = array_unique($namespaces);
 
-            $this->namespaces = array_unique($namespaces);
+            $this->namespaces = array_unique(array_map(static function ($ns) {
+                return explode('\\', $ns, 2)[0];
+            }, $namespaces));
         }
 
         if ($notNamespaces !== null) {
             $notNamespaces = array_unique($notNamespaces);
         }
 
-        parent::__construct($flags, $notNamespaces, $pathCallback);
+        // With autoloading, a class outside the requested namespaces is skipped before it is loaded:
+        // a class which needs it will autoload it. Without, all the files are still included,
+        // as a class could need one which has been included before its own.
+        parent::__construct($flags, $notNamespaces, $pathCallback, $flags & self::USE_AUTOLOADING ? $namespaces : null);
     }
 
     protected function getGenerator(): Generator
@@ -89,7 +96,7 @@ final class FilteredComposerIterator extends ClassIterator
     {
         /** @var class-string $class */
         foreach ($this->classLoader->getClassMap() as $class => $file) {
-            if (! $this->validNamespace($class)) {
+            if (! $this->validNamespace($class) || ! $this->inIncludedNamespace($class)) {
                 continue;
             }
 
@@ -129,7 +136,7 @@ final class FilteredComposerIterator extends ClassIterator
         }
 
         foreach ($this->traversePrefixes($this->classLoader->getPrefixesPsr4()) as $ns => $dir) {
-            $itr = new Psr4Iterator($ns, $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback);
+            $itr = new Psr4Iterator($ns, $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback, $this->includeNamespaces);
             if (isset($this->fileFinder)) {
                 $itr->setFileFinder($this->fileFinder);
             }
@@ -138,7 +145,7 @@ final class FilteredComposerIterator extends ClassIterator
         }
 
         foreach ($this->traversePrefixes($this->classLoader->getPrefixes()) as $ns => $dir) {
-            $itr = new Psr0Iterator($ns, $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback);
+            $itr = new Psr0Iterator($ns, $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback, $this->includeNamespaces);
             if (isset($this->fileFinder)) {
                 $itr->setFileFinder($this->fileFinder);
             }
@@ -148,7 +155,7 @@ final class FilteredComposerIterator extends ClassIterator
 
         $fallbackDirs = array_map(PathNormalizer::resolvePath(...), [...$this->classLoader->getFallbackDirsPsr4(), ...$this->classLoader->getFallbackDirs()]);
         foreach ($fallbackDirs as $dir) {
-            $itr = new Psr4Iterator('', $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback);
+            $itr = new Psr4Iterator('', $dir, $this->reflectorFactory, $this->flags, $this->classLoader->getClassMap(), $this->excludeNamespaces, $this->pathCallback, $this->includeNamespaces);
             if (isset($this->fileFinder)) {
                 $itr->setFileFinder($this->fileFinder);
             }
@@ -161,7 +168,7 @@ final class FilteredComposerIterator extends ClassIterator
     private function traversePrefixes(array $prefixes): Generator
     {
         foreach ($prefixes as $ns => $dirs) {
-            if (! $this->validNamespace($ns)) {
+            if (! $this->validNamespace($ns) || ! $this->intersectsIncludedNamespaces($ns)) {
                 continue;
             }
 
@@ -194,6 +201,27 @@ final class FilteredComposerIterator extends ClassIterator
         }
 
         return false;
+    }
+
+    /**
+     * Checks whether a psr-0/4 prefix could hold a class of the requested namespaces:
+     * the prefix is inside one of them, or one of them is inside the prefix.
+     */
+    private function intersectsIncludedNamespaces(string $prefix): bool
+    {
+        if ($this->includeNamespaces === null) {
+            return true;
+        }
+
+        return array_any($this->includeNamespaces, static function (string $namespace) use ($prefix): bool {
+            if ($namespace === '') {
+                return true;
+            }
+
+            $namespace .= '\\';
+
+            return strncasecmp($prefix, $namespace, min(strlen($prefix), strlen($namespace))) === 0;
+        });
     }
 
     private function validDir(string $path): bool

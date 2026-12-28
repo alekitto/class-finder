@@ -27,7 +27,7 @@ trait PsrIteratorTrait
             return false;
         }
 
-        if (! parent::validNamespace($class)) {
+        if (! parent::validNamespace($class) || ! $this->inIncludedNamespace($class)) {
             return false;
         }
 

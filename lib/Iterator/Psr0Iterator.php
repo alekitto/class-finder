@@ -38,6 +38,7 @@ final class Psr0Iterator extends ClassIterator
     /**
      * @param array<string, mixed> $classMap
      * @param string[] $excludeNamespaces
+     * @param string[]|null $includeNamespaces
      */
     public function __construct(
         private readonly string $namespace,
@@ -47,13 +48,14 @@ final class Psr0Iterator extends ClassIterator
         array $classMap = [],
         array|null $excludeNamespaces = null,
         Closure|null $pathCallback = null,
+        array|null $includeNamespaces = null,
     ) {
         $this->path = PathNormalizer::resolvePath($path);
         $this->reflectorFactory = $reflectorFactory ?? new NativeReflectorFactory();
         $this->pathLen = strlen($this->path);
         $this->classMap = array_flip(array_map(PathNormalizer::class . '::resolvePath', $classMap));
 
-        parent::__construct($flags, $excludeNamespaces, $pathCallback);
+        parent::__construct($flags, $excludeNamespaces, $pathCallback, $includeNamespaces);
     }
 
     protected function getGenerator(): Generator
