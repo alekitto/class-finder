@@ -10,9 +10,12 @@ use Iterator;
 use ReflectionClass;
 
 use function array_all;
+use function array_any;
 use function assert;
 use function is_string;
 use function str_starts_with;
+use function strlen;
+use function strncasecmp;
 
 /**
  * Abstract class iterator.
@@ -38,11 +41,17 @@ abstract class ClassIterator implements Iterator
     private mixed $_currentElement;
     private mixed $_current = null;
 
-    /** @param string[]|null $excludeNamespaces */
+    /**
+     * The included namespaces are not applied by this class: an iterator checks them with inIncludedNamespace().
+     *
+     * @param string[]|null $excludeNamespaces
+     * @param string[]|null $includeNamespaces
+     */
     public function __construct(
         protected readonly int $flags = 0,
         protected readonly array|null $excludeNamespaces = null,
         protected Closure|null $pathCallback = null,
+        protected readonly array|null $includeNamespaces = null,
     ) {
         $this->apply(null);
     }
@@ -133,6 +142,23 @@ abstract class ClassIterator implements Iterator
         }
 
         return array_all($this->excludeNamespaces, static fn (string $namespace) => ! str_starts_with($class, $namespace));
+    }
+
+    /**
+     * Checks whether the given class is in one of the included namespaces, if any is set.
+     * An iterator can call this before it loads a class: one outside of them is never wanted.
+     */
+    protected function inIncludedNamespace(string $class): bool
+    {
+        if ($this->includeNamespaces === null) {
+            return true;
+        }
+
+        // Case is ignored: the name could be taken from a path which differs from the class name in case.
+        return array_any(
+            $this->includeNamespaces,
+            static fn (string $namespace) => $namespace === '' || strncasecmp($class, $namespace . '\\', strlen($namespace) + 1) === 0,
+        );
     }
 
     /**

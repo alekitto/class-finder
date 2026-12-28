@@ -57,6 +57,20 @@ class Psr4IteratorTest extends TestCase
         ], iterator_to_array($iterator));
     }
 
+    public function testIteratorShouldSkipClassesOutsideTheIncludedNamespaces(): void
+    {
+        $iterator = new Psr4Iterator(
+            'Kcs\\ClassFinder\\Fixtures\\Psr4\\',
+            realpath(__DIR__ . '/../../../data/Composer/Psr4'),
+            new NativeReflectorFactory(),
+            includeNamespaces: ['Kcs\ClassFinder\Fixtures\Psr4\SubNs'],
+        );
+
+        self::assertEquals([
+            Psr4\SubNs\FooBaz::class => new ReflectionClass(Psr4\SubNs\FooBaz::class),
+        ], iterator_to_array($iterator));
+    }
+
     public function testIteratorShouldCallPathCallback(): void
     {
         $iterator = new Psr4Iterator(
