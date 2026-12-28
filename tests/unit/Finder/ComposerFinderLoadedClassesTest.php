@@ -15,6 +15,7 @@ use RecursiveIteratorIterator;
 use ReflectionClass;
 use SplFileInfo;
 
+use function array_filter;
 use function array_map;
 use function array_values;
 use function assert;
@@ -22,6 +23,7 @@ use function bin2hex;
 use function class_exists;
 use function dirname;
 use function file_put_contents;
+use function in_array;
 use function is_dir;
 use function iterator_to_array;
 use function mkdir;
@@ -29,6 +31,7 @@ use function random_bytes;
 use function rmdir;
 use function sort;
 use function sprintf;
+use function str_ends_with;
 use function strrpos;
 use function substr;
 use function sys_get_temp_dir;
@@ -96,6 +99,47 @@ class ComposerFinderLoadedClassesTest extends TestCase
         self::assertSame($this->inVendor($found), $this->classNames($finder));
         foreach ($this->inVendor($notLoaded) as $class) {
             self::assertFalse(class_exists($class, false), $class . ' has been loaded');
+        }
+    }
+
+    /**
+     * @param Closure(ClassLoader, string, string): void $configure Receives the loader, the vendor and its directory
+     * @param array<string, string> $classes Class name after the vendor, by file. A "%s" in the file is the vendor
+     * @param string[] $namespaces
+     * @param string[] $found
+     * @param string[] $notLoaded
+     */
+    #[DataProvider('provideLayouts')]
+    public function testFinderShouldNotPassTheFilesOfOtherNamespacesToThePathFilter(
+        Closure $configure,
+        array $classes,
+        array $namespaces,
+        array $found,
+        array $notLoaded,
+    ): void {
+        $configure($this->loader, $this->vendor, $this->dir);
+        foreach ($classes as $file => $class) {
+            $this->declareClass(sprintf($file, $this->vendor), $class);
+        }
+
+        $paths = [];
+        $finder = (new ComposerFinder($this->loader))
+            ->inNamespace($this->inVendor($namespaces))
+            ->pathFilter(static function (string $path) use (&$paths): bool {
+                $paths[] = $path;
+
+                return true;
+            });
+
+        self::assertSame($this->inVendor($found), $this->classNames($finder));
+        foreach ($classes as $file => $class) {
+            if (! in_array($class, $notLoaded, true)) {
+                continue;
+            }
+
+            $file = sprintf($file, $this->vendor);
+            $passed = array_filter($paths, static fn (string $path) => str_ends_with($path, '/' . $file));
+            self::assertSame([], $passed, $file . ' has been passed');
         }
     }
 

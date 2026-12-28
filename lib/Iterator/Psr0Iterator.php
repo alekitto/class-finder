@@ -84,13 +84,13 @@ final class Psr0Iterator extends ClassIterator
                 continue;
             }
 
-            if ($this->pathCallback && ! ($this->pathCallback)(PathNormalizer::normalize($path))) {
-                continue;
-            }
-
             /** @phpstan-var class-string $class */
             $class = ltrim(str_replace('/', '\\', substr($path, $this->pathLen, -strlen($m[0]))), '\\');
             if (! $this->validNamespace($class)) {
+                continue;
+            }
+
+            if ($this->pathCallback && ! ($this->pathCallback)(PathNormalizer::normalize($path))) {
                 continue;
             }
 
