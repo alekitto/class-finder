@@ -151,9 +151,9 @@ class ComposerFinderLoadedClassesTest extends TestCase
 
         $inPsr4 = [
             'src/GraphQL/Query.php' => 'GraphQL\Query',
-            'src/GraphQL/Type/Lease.php' => 'GraphQL\Type\Lease',
-            'src/GraphQLite/Schema.php' => 'GraphQLite\Schema',
-            'src/Entity/Lease.php' => 'Entity\Lease',
+            'src/GraphQL/Type/Post.php' => 'GraphQL\Type\Post',
+            'src/GraphQLClient/Request.php' => 'GraphQLClient\Request',
+            'src/Entity/Post.php' => 'Entity\Post',
             'src/Kernel.php' => 'Kernel',
         ];
 
@@ -161,18 +161,18 @@ class ComposerFinderLoadedClassesTest extends TestCase
             $psr4,
             $inPsr4,
             ['GraphQL'],
-            ['GraphQL\Query', 'GraphQL\Type\Lease'],
-            ['GraphQLite\Schema', 'Entity\Lease', 'Kernel'],
-            ['src/GraphQL/Query.php', 'src/GraphQL/Type/Lease.php'],
+            ['GraphQL\Query', 'GraphQL\Type\Post'],
+            ['GraphQLClient\Request', 'Entity\Post', 'Kernel'],
+            ['src/GraphQL/Query.php', 'src/GraphQL/Type/Post.php'],
         ];
 
         yield 'two namespaces inside a psr-4 prefix' => [
             $psr4,
             $inPsr4,
             ['GraphQL\Type', 'Entity'],
-            ['Entity\Lease', 'GraphQL\Type\Lease'],
-            ['GraphQL\Query', 'GraphQLite\Schema', 'Kernel'],
-            ['src/Entity/Lease.php', 'src/GraphQL/Type/Lease.php'],
+            ['Entity\Post', 'GraphQL\Type\Post'],
+            ['GraphQL\Query', 'GraphQLClient\Request', 'Kernel'],
+            ['src/Entity/Post.php', 'src/GraphQL/Type/Post.php'],
         ];
 
         yield 'a psr-4 prefix inside the namespace, beside another prefix of the vendor' => [
@@ -180,19 +180,19 @@ class ComposerFinderLoadedClassesTest extends TestCase
                 $loader->addPsr4($vendor . '\\GraphQL\\Type\\', $dir . '/types');
                 $loader->addPsr4($vendor . '\\Entity\\', $dir . '/entities');
             },
-            ['types/Lease.php' => 'GraphQL\Type\Lease', 'entities/Lease.php' => 'Entity\Lease'],
+            ['types/Post.php' => 'GraphQL\Type\Post', 'entities/Post.php' => 'Entity\Post'],
             ['GraphQL'],
-            ['GraphQL\Type\Lease'],
-            ['Entity\Lease'],
-            ['types/Lease.php'],
+            ['GraphQL\Type\Post'],
+            ['Entity\Post'],
+            ['types/Post.php'],
         ];
 
         yield 'a directory which differs from the namespace in case' => [
             $psr4,
-            ['src/graphql/Query.php' => 'GraphQL\Query', 'src/entity/Lease.php' => 'Entity\Lease'],
+            ['src/graphql/Query.php' => 'GraphQL\Query', 'src/entity/Post.php' => 'Entity\Post'],
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['src/graphql/Query.php'],
         ];
 
@@ -202,15 +202,15 @@ class ComposerFinderLoadedClassesTest extends TestCase
             [
                 'src/GraphQL/Query.php' => 'GraphQL\Query',
                 'src/GraphQL/Mutation.php' => 'GraphQL\Subscription',
-                'src/Entity/Lease.php' => 'Entity\Lease',
+                'src/Entity/Post.php' => 'Entity\Post',
             ],
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['src/GraphQL/Mutation.php', 'src/GraphQL/Query.php'],
         ];
 
-        $inFullPath = ['lib/%s/GraphQL/Query.php' => 'GraphQL\Query', 'lib/%s/Entity/Lease.php' => 'Entity\Lease'];
+        $inFullPath = ['lib/%s/GraphQL/Query.php' => 'GraphQL\Query', 'lib/%s/Entity/Post.php' => 'Entity\Post'];
 
         yield 'a psr-0 prefix' => [
             static function (ClassLoader $loader, string $vendor, string $dir): void {
@@ -219,7 +219,7 @@ class ComposerFinderLoadedClassesTest extends TestCase
             $inFullPath,
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['lib/%s/GraphQL/Query.php'],
         ];
 
@@ -230,7 +230,7 @@ class ComposerFinderLoadedClassesTest extends TestCase
             $inFullPath,
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['lib/%s/GraphQL/Query.php'],
         ];
 
@@ -241,7 +241,7 @@ class ComposerFinderLoadedClassesTest extends TestCase
             $inFullPath,
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['lib/%s/GraphQL/Query.php'],
         ];
 
@@ -249,13 +249,13 @@ class ComposerFinderLoadedClassesTest extends TestCase
             static function (ClassLoader $loader, string $vendor, string $dir): void {
                 $loader->addClassMap([
                     $vendor . '\GraphQL\Query' => $dir . '/classes/Query.php',
-                    $vendor . '\Entity\Lease' => $dir . '/classes/Lease.php',
+                    $vendor . '\Entity\Post' => $dir . '/classes/Post.php',
                 ]);
             },
-            ['classes/Query.php' => 'GraphQL\Query', 'classes/Lease.php' => 'Entity\Lease'],
+            ['classes/Query.php' => 'GraphQL\Query', 'classes/Post.php' => 'Entity\Post'],
             ['GraphQL'],
             ['GraphQL\Query'],
-            ['Entity\Lease'],
+            ['Entity\Post'],
             ['classes/Query.php'],
         ];
     }
@@ -266,7 +266,7 @@ class ComposerFinderLoadedClassesTest extends TestCase
     {
         $configure($this->loader, $this->vendor, $this->dir);
         $this->declareClass('src/GraphQL/Query.php', 'GraphQL\Query');
-        $this->declareClass('src/Entity/Lease.php', 'Entity\Lease');
+        $this->declareClass('src/Entity/Post.php', 'Entity\Post');
 
         $paths = [];
         $finder = (new ComposerFinder($this->loader))
@@ -279,10 +279,10 @@ class ComposerFinderLoadedClassesTest extends TestCase
             });
 
         self::assertSame($this->inVendor(['GraphQL\Query']), $this->classNames($finder));
-        self::assertTrue(class_exists($this->vendor . '\Entity\Lease', false));
+        self::assertTrue(class_exists($this->vendor . '\Entity\Post', false));
 
         sort($paths);
-        self::assertSame($this->paths(['src/Entity/Lease.php', 'src/GraphQL/Query.php']), $paths);
+        self::assertSame($this->paths(['src/Entity/Post.php', 'src/GraphQL/Query.php']), $paths);
     }
 
     /** @return iterable<string, array{Closure(ClassLoader, string, string): void}> */
@@ -298,7 +298,7 @@ class ComposerFinderLoadedClassesTest extends TestCase
             static function (ClassLoader $loader, string $vendor, string $dir): void {
                 $loader->addClassMap([
                     $vendor . '\GraphQL\Query' => $dir . '/src/GraphQL/Query.php',
-                    $vendor . '\Entity\Lease' => $dir . '/src/Entity/Lease.php',
+                    $vendor . '\Entity\Post' => $dir . '/src/Entity/Post.php',
                 ]);
             },
         ];
