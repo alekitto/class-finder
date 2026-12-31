@@ -46,7 +46,7 @@ final class ErrorHandler
                 break;
 
             default:
-                throw new Error($errorString, $errorNumber); // @phpstan-ignore-line
+                throw new Error($errorString, $errorNumber);
         }
 
         return call_user_func_array(self::$previous, func_get_args()) ?? false;
@@ -73,7 +73,7 @@ final class ErrorHandler
             $previous = set_error_handler(static fn () => false);
             restore_error_handler();
             if ($previous === null) {
-                throw new Error('Error handler has changed, cannot unregister the handler'); // @phpstan-ignore-line
+                throw new Error('Error handler has changed, cannot unregister the handler');
             }
 
             restore_error_handler();
