@@ -7,8 +7,8 @@
 
 - [Finder](/finder.md?id=finder)
   - [Available finders](/finder.md?id=available-finders)
+    - [ComposerFinder](/composer-finder.md?id=composerfinder)
   - [Finder criteria](/finder.md?id=finder-criteria)
-  - [ComposerFinder](/finder.md?id=composerfinder)
 
 - [Iterators](/iterators.md?id=iterators)
   - [Available iterators](/iterators.md?id=available-iterators)
